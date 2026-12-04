@@ -86,6 +86,8 @@ export default function Game({ profileName, onGameEnd, onLogout, onMenu, selecte
   const [time, setTime] = useState(120);
   const [scenarioIndex, setScenarioIndex] = useState(0);
   const [displayedText, setDisplayedText] = useState("");
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [speechMessage, setSpeechMessage] = useState("");
   const [scores, setScores] = useState({
     comunicacao: 0,
     cooperacao: 0,
@@ -154,6 +156,12 @@ export default function Game({ profileName, onGameEnd, onLogout, onMenu, selecte
   };
 
   const handleNextScenario = () => {
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsSpeaking(false);
+    setSpeechMessage("");
+
     if (scenarioIndex === scenarioData.length - 1) {
       const finalScores = {
         comunicacao: parseFloat((scores.comunicacao / scenarioData.length).toFixed(1)),
@@ -179,10 +187,49 @@ export default function Game({ profileName, onGameEnd, onLogout, onMenu, selecte
     audio.play();
   };
 
+  const handleReadAloud = () => {
+    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+      setSpeechMessage("Seu navegador não oferece suporte à leitura por voz.");
+      return;
+    }
+
+    if (isSpeaking) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+      setSpeechMessage("");
+      return;
+    }
+
+    const readingText = `${fase.descricao}. ${fase.opcoes
+      .map((opcao) => opcao.texto)
+      .join(". ")}`;
+    const utterance = new SpeechSynthesisUtterance(readingText);
+    utterance.lang = "pt-BR";
+    utterance.rate = 1.2;
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = (event) => {
+      setIsSpeaking(false);
+      if (event.error !== "canceled" && event.error !== "interrupted") {
+        setSpeechMessage("Não foi possível concluir a leitura por voz.");
+      }
+    };
+
+    setSpeechMessage("");
+    setIsSpeaking(true);
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+  };
+
   useEffect(() => {
     nextCalledRef.current = false;
     setTime(300);
     setDisplayedText("");
+  }, [scenarioIndex]);
+
+  useEffect(() => () => {
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
   }, [scenarioIndex]);
 
   useEffect(() => {
@@ -244,14 +291,28 @@ export default function Game({ profileName, onGameEnd, onLogout, onMenu, selecte
                 </div>
                 <div className="game__header">
                 <div ref={timerPlaceholderRef} className="timer__placeholder">
-                  <div className={`timer__circle${isTimerFloating ? " timer__circle--floating" : ""}`}>
-                    <img className="timer__img" src={CronoImg} alt="Imagem do Cronômetro" />
-                    <span className="timer__text">{time}s</span>
+                  <div className={`timer__controls${isTimerFloating ? " timer__controls--floating" : ""}`}>
+                    <div className="timer__circle">
+                      <div className="timer__countdown">
+                        <img className="timer__img" src={CronoImg} alt="" />
+                        <span className="timer__text">{time}s</span>
+                      </div>
+                    </div>
+                    <button
+                      className="game__speech-button"
+                      type="button"
+                      onClick={handleReadAloud}
+                      aria-label={isSpeaking ? "Parar leitura da situação e opções" : "Ler situação e opções"}
+                      title={isSpeaking ? "Parar leitura" : "Ler situação e opções"}
+                    >
+                      {isSpeaking ? "■ Parar" : "🔊 Ler"}
+                    </button>
                   </div>
                 </div>
                   <button className='game__button' onClick={onMenu}>☰ Menu</button>
                   </div>
                 </div>
+                {speechMessage && <p className="game__speech-message" role="status">{speechMessage}</p>}
                 <div className='game__screen'>
                 <div className='game__decision'>
                 <div className='game__description'>

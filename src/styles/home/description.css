@@ -21,22 +21,18 @@ align-items: center;
 
 .description__image-container{
  display: flex;
- flex-direction: column;
- margin-top:-60px;
- align-items: center;
- height: 700px;
- justify-content: space-between;
-
 }
 .image__opera{
   width: 180px;
-  object-fit: cover;
+  object-fit: contain;
+  height: 180px;
 }
 .image__mandala{
-  width: 300px;
-object-fit: cover;
-margin-right: 25px;
-
+  width: 310px;
+  object-fit: contain;
+  height: 310px;
+  align-items: center;
+ margin-top:-75px;
 }
 .description__fase{
   color: white;
